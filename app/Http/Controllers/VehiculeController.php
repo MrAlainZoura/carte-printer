@@ -50,6 +50,32 @@ class VehiculeController extends Controller
         return view('vehicules.show', compact('vehicule'));
     }
 
+    public function deleted()
+    {
+        return view('vehicules.deleted', $this->service->deletedVehicles());
+    }
+
+    public function confirmDeletion(int $id)
+    {
+        $vehicule = $this->service->vehicleForDeletion($id);
+
+        return view('vehicules.confirm-deletion', compact('vehicule'));
+    }
+
+    public function restoreDeleted(int $id)
+    {
+        $result = $this->service->restoreDeletedVehicle($id);
+
+        return to_route('vehicules.deleted')->with('success', $result['message']);
+    }
+
+    public function forceDelete(int $id)
+    {
+        $result = $this->service->forceDeleteVehicle($id);
+
+        return to_route('vehicules.deleted')->with('success', $result['message']);
+    }
+
     public function edit(int $id)
     {
         $result = $this->service->edit($id);
@@ -99,9 +125,12 @@ class VehiculeController extends Controller
         return to_route('vehicules.show', $id)->with('success', $result['message']);
     }
 
-    public function destroy(int $id)
+    public function destroy(Request $request, int $id)
     {
-        $result = $this->service->delete($id);
+        $validated = $request->validate([
+            'recover_card' => ['required', 'boolean'],
+        ]);
+        $result = $this->service->delete($id, (bool) $validated['recover_card']);
 
         return to_route('vehicules.index')->with('success', $result['message']);
     }

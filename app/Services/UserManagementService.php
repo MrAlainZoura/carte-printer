@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\CarteRose;
 use App\Models\PostTravail;
 use App\Models\User;
+use App\Support\CurrentPostTravail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -18,7 +19,15 @@ class UserManagementService
 
     public function index(Request $request): array
     {
-        $query = $this->visibleUsersQuery()->with(['roles', 'postTravails']);
+        $activePosts = fn ($posts) => $posts->where('actif', true);
+        $query = $this->visibleUsersQuery()
+            ->whereHas('postTravails', function ($posts) use ($activePosts) {
+                $activePosts($posts);
+                if ($postId = CurrentPostTravail::id()) {
+                    $posts->whereKey($postId);
+                }
+            })
+            ->with(['roles', 'postTravails' => $activePosts]);
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(fn ($builder) => $builder
                 ->where('name', 'like', "%{$search}%")

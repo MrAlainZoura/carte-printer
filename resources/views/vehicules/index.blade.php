@@ -28,6 +28,12 @@
             Nouveau véhicule
         </a>
         @endcan
+        @can('vehicule.delete')
+        <a href="{{ route('vehicules.deleted') }}"
+           class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            Véhicules supprimés
+        </a>
+        @endcan
 
     </div>
 
@@ -77,6 +83,8 @@
                         <th class="px-6 py-4">Couleur</th>
                         <th class="px-6 py-4">Propriétaire</th>
                         <th class="px-6 py-4">Usage</th>
+                        <th class="px-6 py-4">Enregistré par</th>
+                        <th class="px-6 py-4">Date de création</th>
                         <th class="px-6 py-4">Action</th>
                     </tr>
                 </thead>
@@ -110,6 +118,8 @@
                             <td class="whitespace-nowrap px-6 py-4">
                                 {{ $vehicule->usage }}
                             </td>
+                            <td class="whitespace-nowrap px-6 py-4">{{ $vehicule->user?->name ?? '—' }}</td>
+                            <td class="whitespace-nowrap px-6 py-4">{{ $vehicule->created_at?->format('d/m/Y') ?? '—' }}</td>
                              <td class="whitespace-nowrap px-6 py-4">
                                 <div class="flex items-center gap-1">
                                     <a href="{{ route('vehicules.show', $vehicule->id) }}"
@@ -125,16 +135,11 @@
                                     </a>
                                     @endcan
                                     @can('vehicule.delete')
-                                    <form method="POST" action="{{ route('vehicules.destroy', $vehicule->id) }}"
-                                          onsubmit="return confirm('Supprimer ce véhicule ?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                                class="rounded-lg px-2 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50"
-                                                title="Supprimer">
+                                    <a href="{{ route('vehicules.confirm-deletion', $vehicule->id) }}"
+                                       class="rounded-lg px-2 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50"
+                                       title="Supprimer">
                                             Supprimer
-                                        </button>
-                                    </form>
+                                    </a>
                                     @endcan
                                 </div>
                             </td>
@@ -144,7 +149,7 @@
                     @empty
 
                         <tr>
-                            <td colspan="7" class="px-6 py-12 text-center">
+                            <td colspan="9" class="px-6 py-12 text-center">
 
                                 <p class="font-medium text-gray-900">
                                     {{ $search !== '' ? 'Aucun véhicule ne correspond à la recherche' : 'Aucun véhicule enregistré' }}

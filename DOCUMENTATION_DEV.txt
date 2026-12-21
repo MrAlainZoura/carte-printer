@@ -6,7 +6,7 @@ Stack    : Laravel 13 / PHP 8.3 / Blade / Vite / Spatie Permission / JWT / DomPD
 Objectif : Gestion des cartes roses, plaques d'immatriculation, véhicules,
            propriétaires et stocks de produits par poste de travail.
 
-Dernière mise à jour : 2026-10-20
+Dernière mise à jour : 2026-12-21
 
 
 --------------------------------------------------------------------------------
@@ -22,6 +22,8 @@ d'immatriculation / cartes roses. Elle permet de :
   - générer automatiquement une plaque et une carte rose à la création ;
   - imprimer la carte rose (PDF) avec QR code ;
   - gérer les stocks de produits par poste (approvisionnements) ;
+  - consulter les rapports du poste actif sur une période et les exporter en PDF ;
+  - archiver/restaurer les véhicules et leurs documents en ajustant les stocks ;
   - administrer utilisateurs, rôles et permissions.
 
 Une API JSON JWT est disponible en plus du web. Elle réutilise les services
@@ -151,8 +153,9 @@ Flux typique requête API
     - belongsTo Plaque via plaque_id nullable
     - hasMany CarteRose
     - hasMany HistoriqueProprietaireVehicule
+    - deleted_card_recoverable mémorise si la carte a été récupérée à l’archivage
 
-  Plaque
+  Plaque (SoftDeletes)
     - belongsTo PostTravail ; vehicule_id historique nullable
     - code unique (immatriculation), statut (ex. attribuee)
 
@@ -160,7 +163,7 @@ Flux typique requête API
     - conserve l'ancien et le nouveau propriétaire, l'utilisateur et la date
       de chaque transfert de propriété
 
-  CarteRose
+  CarteRose (SoftDeletes)
     - belongsTo Vehicule, PostTravail, User
     - numero unique, qr_token (UUID), statut (ex. active)
     - format auto-généré : DGRK/XXXX/{vehicule_id}/ddmmyyyy
@@ -173,6 +176,11 @@ Flux typique requête API
 
   Approvisionnement
     - entrée de stock vers un poste (création -> confirmation)
+    - SoftDeletes ; si suppression confirmée, le stock disponible est déduit
+      sans passer sous zéro ; le reliquat reste sur l’approvisionnement actif
+
+  PostTravail
+    - SoftDeletes ; les postes archivés sont exclus des listes par défaut
 
 
 Contexte "poste courant"
@@ -196,8 +204,22 @@ Contexte "poste courant"
           * crée Plaque (code = immatriculation, dédoublonnage -{id})
           * crée CarteRose (numero fourni ou généré, qr_token UUID)
           * décrémente jusqu'à 2 PostProduit du poste (stock > 0)
+      - les années sont validées : an_circulation >= an_fabrication ;
+        an_fabrication est requise si an_circulation est renseignée
     update()  — met à jour véhicule + code plaque
     show/all/delete/edit/create
+    delete(id, recoverCard)
+      - archive le véhicule, la plaque et les cartes roses dans une transaction
+      - retourne la plaque au stock ; retourne la carte seulement si recoverCard
+      - conserve deleted_card_recoverable pour calculer les stocks au restore
+    restoreDeletedVehicle(id)
+      - restaure véhicule et documents ; retire du stock les unités retournées
+        lors de l’archivage, si le stock courant suffit
+    forceDeleteVehicle(id) — purge véhicule, plaque et cartes archivés
+
+  PostProduitService::store()
+    - lors de la première association, crée un approvisionnement confirmé
+      pour la quantité initiale si celle-ci est strictement positive
 
   ProprietaireService
     - CRUD propriétaires, recherche par téléphone (getByTel)
@@ -320,7 +342,8 @@ Permissions (Spatie, guard web)
     /vehicules/{v}/plaque/{p}/edit|PUT
     /vehicules/{v}/carte-rose/{c}/edit|PUT
     /carte-roses         index, create, store, show
-    /carte/{id}          impression PDF
+    /carte/{id}          affichage/impression PDF en ligne
+    /carte/{id}/telecharger téléchargement PDF
     /plaques
     /proprietaires
     /post-travails
@@ -342,6 +365,8 @@ Permissions (Spatie, guard web)
        - champs véhicule obligatoires : marque, type, couleur,
          immatriculation, usage
        - carte_numero optionnel (unique si fourni)
+       - an_circulation ne peut être antérieure à an_fabrication ; si elle est
+         remplie, an_fabrication est obligatoire
     3. VehiculesService::store
        - vérifie la disponibilité de la plaque et des stocks plaque/carte rose
        - crée la plaque avant le véhicule et lie son id via plaque_id
@@ -382,11 +407,42 @@ Permissions (Spatie, guard web)
     Cette étape est limitée aux comptes ayant le rôle admin et n'est affichée
     que tant qu'aucun poste n'existe.
 
+9.5 Association initiale d'un produit à un poste
+    - Une première association avec une quantité > 0 crée en transaction un
+      approvisionnement confirmé de même quantité, attribué à l'utilisateur
+      connecté comme créateur et réceptionnaire.
+    - Une quantité nulle n'ajoute pas d'approvisionnement.
+    - Une association existante du même produit au poste est refusée.
+
+9.6 Suppression d'un approvisionnement confirmé
+    - Le stock est diminué de la quantité disponible, sans devenir négatif.
+    - Si le stock ne couvre pas toute la quantité, le stock est ramené à zéro,
+      le reliquat est gardé sur l'approvisionnement et l'interface revient à la
+      page précédente avec un message d'échec.
+    - L'approvisionnement n'est archivé que si sa quantité est entièrement
+      compensée.
+
+9.7 Archivage et restauration d'un véhicule
+    - La page de confirmation demande si la carte rose est récupérable.
+    - L'archivage du véhicule, de sa plaque et de ses cartes roses est atomique.
+      La plaque est ajoutée au stock ; la carte l'est seulement si récupérable.
+    - La valeur deleted_card_recoverable est stockée sur le véhicule archivé.
+    - La liste « Véhicules supprimés » permet restauration avec compensation du
+      stock, ou suppression définitive des documents archivés.
+
+9.8 Rapports
+    - Le lien « Rapports » du sidebar ouvre /rapports.
+    - La page affiche les véhicules créés et approvisionnements confirmés du
+      poste actif sur l’intervalle choisi ; au-delà de 31 jours, les séries sont
+      regroupées par mois.
+    - Le rapport PDF détaillé est téléchargeable pour le même poste et intervalle.
+
 
 --------------------------------------------------------------------------------
 10. FRONTEND
 --------------------------------------------------------------------------------
 
+  - Interface actuellement utilisée : Blade dans resources/views
   - Blade + layouts dans resources/views/layouts
   - Assets Vite : vite.config.js , resources/js , resources/css
   - Build prod : npm run build

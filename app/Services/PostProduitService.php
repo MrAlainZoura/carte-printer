@@ -4,10 +4,13 @@ namespace App\Services;
 
 use App\Models\PostProduit;
 use App\Models\PostTravail;
+use App\Models\Approvisionnement;
 use App\Models\Produit;
 use App\Support\CurrentPostTravail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class PostProduitService
 {
@@ -56,9 +59,40 @@ class PostProduitService
     {
         $validated = $request->validate($this->rules());
         $this->assertPostAllowed((int) $validated['post_travail_id']);
-        $record = PostProduit::create($validated);
+        $record = DB::transaction(function () use ($validated, $request) {
+            $alreadyAssigned = PostProduit::query()
+                ->where('post_travail_id', $validated['post_travail_id'])
+                ->where('produit_id', $validated['produit_id'])
+                ->exists();
+            if ($alreadyAssigned) {
+                throw ValidationException::withMessages([
+                    'produit_id' => 'Ce produit est déjà associé à ce poste.',
+                ]);
+            }
 
-        return ['message' => 'Produit ajouté au poste avec succès.', 'data' => $record];
+            $record = PostProduit::create($validated);
+
+            if ((float) $record->quantite > 0) {
+                Approvisionnement::create([
+                    'user_id' => $request->user()->id,
+                    'posttravail_id' => $record->post_travail_id,
+                    'produit_id' => $record->produit_id,
+                    'quantite' => $record->quantite,
+                    'confirm' => true,
+                    'receptionUser' => $request->user()->id,
+                    'origine' => 'Stock initial lors de l’affectation du produit',
+                ]);
+            }
+
+            return $record;
+        });
+
+        return [
+            'message' => (float) $record->quantite > 0
+                ? 'Produit associé au poste et approvisionnement initial enregistré.'
+                : 'Produit ajouté au poste avec succès.',
+            'data' => $record,
+        ];
     }
 
     public function show(int $id): array

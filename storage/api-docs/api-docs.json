@@ -364,11 +364,32 @@
                 "tags": [
                     "Véhicules"
                 ],
-                "summary": "Supprimer un véhicule",
+                "summary": "Supprimer un véhicule et indiquer si sa carte rose est récupérable",
                 "operationId": "deleteVehicle",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "recover_card"
+                                ],
+                                "properties": {
+                                    "recover_card": {
+                                        "type": "boolean"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
                 "responses": {
                     "200": {
-                        "description": "Véhicule supprimé."
+                        "description": "Véhicule supprimé et stock ajusté si la carte est récupérable."
+                    },
+                    "422": {
+                        "description": "Carte ou stock de cartes roses introuvable."
                     }
                 }
             },
@@ -774,11 +795,11 @@
                 "tags": [
                     "Postes de travail"
                 ],
-                "summary": "Supprimer un poste",
+                "summary": "Archiver un poste de travail (suppression logique)",
                 "operationId": "deleteWorkPost",
                 "responses": {
                     "200": {
-                        "description": "Poste supprimé."
+                        "description": "Poste archivé."
                     }
                 }
             },
@@ -815,6 +836,53 @@
                 "responses": {
                     "200": {
                         "description": "Données du poste."
+                    }
+                }
+            },
+            "parameters": [
+                {
+                    "name": "id",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "integer"
+                    }
+                }
+            ]
+        },
+        "/post-travails/{id}/rapport": {
+            "get": {
+                "tags": [
+                    "Postes de travail"
+                ],
+                "summary": "Télécharger le rapport PDF du poste sur une période",
+                "operationId": "downloadWorkPostReport",
+                "parameters": [
+                    {
+                        "name": "date_debut",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "date_fin",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Rapport PDF."
+                    },
+                    "422": {
+                        "description": "Période invalide."
                     }
                 }
             },
@@ -1022,11 +1090,14 @@
                 "tags": [
                     "Approvisionnements"
                 ],
-                "summary": "Supprimer un approvisionnement",
+                "summary": "Supprimer logiquement un approvisionnement et ajuster le stock",
                 "operationId": "deleteSupply",
                 "responses": {
                     "200": {
-                        "description": "Approvisionnement supprimé."
+                        "description": "Approvisionnement archivé et stock actualisé."
+                    },
+                    "422": {
+                        "description": "Stock insuffisant pour annuler la réception."
                     }
                 }
             },

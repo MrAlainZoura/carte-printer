@@ -88,7 +88,21 @@ class CarteRoseController extends Controller
 
         return response($result['data'], 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="carte.pdf"',
+            'Content-Disposition' => 'inline; filename="carte-rose-'.$id.'.pdf"',
+        ]);
+    }
+
+    public function telechargerCarte(int $id)
+    {
+        $result = $this->service::print($id);
+
+        if ($result['data'] === null) {
+            return back()->with('error', $result['message']);
+        }
+
+        return response($result['data'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="carte-rose-'.$id.'.pdf"',
         ]);
     }
 

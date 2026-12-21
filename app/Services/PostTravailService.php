@@ -4,6 +4,9 @@ namespace App\Services;
 
 use App\Models\PostTravail;
 use App\Models\User;
+use App\Support\CurrentPostTravail;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +48,10 @@ class PostTravailService
     public function index(Request $request): array
     {
         $query = PostTravail::withCount('users');
+        $reportPostsQuery = PostTravail::query();
+        if (! Auth::user()?->hasRole('admin')) {
+            $reportPostsQuery->whereKey(CurrentPostTravail::id() ?? 0);
+        }
         if ($search = $request->string('search')->trim()->toString()) {
             $query->where(fn ($builder) => $builder
                 ->where('libele', 'like', "%{$search}%")
@@ -58,6 +65,7 @@ class PostTravailService
 
         return ['message' => 'Liste des postes chargée.', 'data' => [
             'postTravails' => $query->latest()->paginate(15)->withQueryString(),
+            'reportPosts' => $reportPostsQuery->orderBy('libele')->get(['id', 'libele']),
         ]];
     }
 
@@ -89,9 +97,43 @@ class PostTravailService
 
     public function show(int $id): array
     {
-        $record = PostTravail::with('users')->findOrFail($id);
+        $record = PostTravail::with('users')
+            ->withCount(['vehicules', 'approvisionnements'])
+            ->findOrFail($id);
 
         return ['message' => 'Poste de travail chargé.', 'data' => compact('record')];
+    }
+
+    public function report(Request $request, int $id): string
+    {
+        $validated = $request->validate([
+            'date_debut' => ['required', 'date'],
+            'date_fin' => ['required', 'date', 'after_or_equal:date_debut'],
+        ]);
+        $dateDebut = Carbon::parse($validated['date_debut'])->startOfDay();
+        $dateFin = Carbon::parse($validated['date_fin'])->endOfDay();
+        $post = PostTravail::findOrFail($id);
+        if (! auth()->user()?->hasRole('admin')) {
+            abort_unless(CurrentPostTravail::id() === $post->id, 403);
+        }
+        $vehicules = $post->vehicules()
+            ->with(['proprietaire', 'user'])
+            ->whereBetween('vehicules.created_at', [$dateDebut, $dateFin])
+            ->orderBy('vehicules.created_at')
+            ->get();
+        $approvisionnements = $post->approvisionnements()
+            ->with(['produit', 'user', 'receptionnaire'])
+            ->whereBetween('approvisionnements.created_at', [$dateDebut, $dateFin])
+            ->orderBy('approvisionnements.created_at')
+            ->get();
+
+        return Pdf::loadView('reports.post-travail', compact(
+            'post',
+            'dateDebut',
+            'dateFin',
+            'vehicules',
+            'approvisionnements',
+        ))->setPaper('a4', 'landscape')->output();
     }
 
     public function update(Request $request, int $id): array
@@ -112,14 +154,6 @@ class PostTravailService
     public function delete(int $id): array
     {
         $postTravail = PostTravail::findOrFail($id);
-        if ($postTravail->carteRoses()->exists()) {
-            return [
-                'message' => 'Ce poste ne peut pas être supprimé tant que des demandes de carte y sont associées.',
-                'data' => null,
-                'deleted' => false,
-            ];
-        }
-
         $postTravail->delete();
 
         return ['message' => 'Poste de travail supprimé avec succès.', 'data' => null, 'deleted' => true];

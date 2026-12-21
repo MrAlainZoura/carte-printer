@@ -111,12 +111,14 @@
                     <input type="number" name="an_fabrication" id="an_fabrication" min="1900" max="{{ date('Y') + 1 }}"
                            value="{{ old('an_fabrication', $vehicule->an_fabrication) }}"
                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-200">
+                    @error('an_fabrication')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="an_circulation" class="mb-2 block text-sm font-medium">Année de mise en circulation</label>
                     <input type="number" name="an_circulation" id="an_circulation" min="1900" max="{{ date('Y') + 1 }}"
                            value="{{ old('an_circulation', $vehicule->an_circulation) }}"
                            class="block w-full rounded-lg border border-gray-300 bg-gray-50 p-3 text-sm focus:border-blue-600 focus:ring-2 focus:ring-blue-200">
+                    @error('an_circulation')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="cartinspection" class="mb-2 block text-sm font-medium">Carte d’inspection</label>

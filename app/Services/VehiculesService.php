@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Database\Eloquent\Builder;
 
 class VehiculesService implements VehiculeServiceInterface
 {
@@ -41,8 +42,7 @@ class VehiculesService implements VehiculeServiceInterface
             ],
             'usage' => 'required|string|max:255',
             'etat' => 'nullable|string|max:255',
-            'an_fabrication' => 'nullable|string|max:255',
-            'an_circulation' => 'nullable|string|max:255',
+            ...$this->vehicleYearRules(),
             'moteur' => 'nullable|string|max:255',
             'puissance' => 'nullable|string|max:255',
             'chassis' => 'nullable|string|max:255',
@@ -58,6 +58,8 @@ class VehiculesService implements VehiculeServiceInterface
             'nouveau_proprietaire' => 'required_if:creer_proprietaire,1|nullable|array',
         ], [
             'immatriculation.unique' => 'Cette carte est déjà occupée.',
+            'an_fabrication.required_with' => 'L’année de fabrication est obligatoire si l’année de mise en circulation est renseignée.',
+            'an_circulation.gte' => 'L’année de mise en circulation doit être supérieure ou égale à l’année de fabrication.',
         ]);
 
         $proprietaireId = $request->input('propietaire_id');
@@ -150,7 +152,11 @@ class VehiculesService implements VehiculeServiceInterface
             }
 
             $plaque = $this->createPlaqueForVehicule($request, $post);
-            $vehicule = Vehicule::create([...$data, 'plaque_id' => $plaque->id]);
+            $vehicule = Vehicule::create([
+                ...$data,
+                'plaque_id' => $plaque->id,
+                'user_id' => Auth::id(),
+            ]);
             $plaque->update(['vehicule_id' => $vehicule->id]);
             $this->createCarteRoseForVehicule($vehicule, $request, $post);
             $this->recordOwnerHistory(
@@ -205,6 +211,16 @@ class VehiculesService implements VehiculeServiceInterface
         }
 
         return $stocks;
+    }
+
+    private function vehicleYearRules(): array
+    {
+        $maxYear = now()->year + 1;
+
+        return [
+            'an_fabrication' => ['nullable', 'integer', 'min:1900', "max:{$maxYear}", 'required_with:an_circulation'],
+            'an_circulation' => ['nullable', 'integer', 'min:1900', "max:{$maxYear}", 'gte:an_fabrication'],
+        ];
     }
 
     private function assertPlaqueAvailable(Request $request): void
@@ -333,7 +349,7 @@ class VehiculesService implements VehiculeServiceInterface
 
     public static function show(int $id): array
     {
-        $vehicule = Vehicule::with(['proprietaire', 'plaque', 'carteRoses', 'postTravail'])
+        $vehicule = Vehicule::with(['proprietaire', 'plaque', 'carteRoses', 'postTravail', 'user'])
             ->find($id);
 
         if (! $vehicule) {
@@ -351,7 +367,7 @@ class VehiculesService implements VehiculeServiceInterface
 
     public static function all(string $search = ''): array
     {
-        $base = Vehicule::with('proprietaire')->latest();
+        $base = Vehicule::with(['proprietaire', 'user'])->latest();
 
         if ($postId = CurrentPostTravail::id()) {
             $base->where('post_travail_id', $postId);
@@ -380,15 +396,139 @@ class VehiculesService implements VehiculeServiceInterface
         ];
     }
 
-    public function delete(int $id): array
+    public function delete(int $id, bool $recoverCard = false): array
     {
-        $vehicule = Vehicule::findOrFail($id);
-        $vehicule->delete();
+        DB::transaction(function () use ($id, $recoverCard) {
+            $vehicule = Vehicule::query()->lockForUpdate()->findOrFail($id);
+            $cards = $vehicule->carteRoses()->lockForUpdate()->get();
+            $plaque = $vehicule->plaque()->lockForUpdate()->first();
+            if (! $plaque) {
+                throw ValidationException::withMessages(['plaque' => 'La plaque associée à ce véhicule est introuvable.']);
+            }
+            if ($recoverCard) {
+                if ($cards->isEmpty()) {
+                    throw ValidationException::withMessages(['recover_card' => 'Aucune carte rose associée à ce véhicule ne peut être récupérée.']);
+                }
+
+                $cardStock = $this->lockStock($vehicule->post_travail_id, 'carte rose');
+                $cardStock->increment('quantite', $cards->count());
+            }
+
+            $this->lockStock($vehicule->post_travail_id, 'plaque')->increment('quantite');
+            $vehicule->forceFill(['deleted_card_recoverable' => $recoverCard])->save();
+            $cards->each(fn (CarteRose $card) => $card->delete());
+            $plaque->delete();
+            $vehicule->delete();
+        });
 
         return [
-            'message' => 'Véhicule supprimé avec succès',
+            'message' => $recoverCard
+                ? 'Véhicule archivé, plaque et cartes roses archivées, stocks actualisés.'
+                : 'Véhicule archivé, plaque et cartes roses archivées. La carte rose n’a pas été réintégrée au stock.',
             'data' => null,
         ];
+    }
+
+    public function vehicleForDeletion(int $id): Vehicule
+    {
+        return $this->visibleVehiclesQuery()
+            ->with(['proprietaire', 'plaque', 'carteRoses'])
+            ->findOrFail($id);
+    }
+
+    public function deletedVehicles(): array
+    {
+        $query = $this->visibleVehiclesQuery()
+            ->onlyTrashed()
+            ->with([
+                'proprietaire',
+                'postTravail',
+                'user',
+                'plaque' => fn ($query) => $query->withTrashed(),
+                'carteRoses' => fn ($query) => $query->withTrashed(),
+            ])
+            ->latest('deleted_at');
+
+        return ['vehicules' => $query->paginate(15)->withQueryString()];
+    }
+
+    public function restoreDeletedVehicle(int $id): array
+    {
+        DB::transaction(function () use ($id) {
+            $vehicule = $this->visibleVehiclesQuery()->onlyTrashed()->lockForUpdate()->findOrFail($id);
+            $plaque = Plaque::withTrashed()->whereKey($vehicule->plaque_id)->lockForUpdate()->first();
+            if (! $plaque) {
+                throw ValidationException::withMessages(['plaque' => 'La plaque associée à ce véhicule est introuvable.']);
+            }
+
+            $plaqueStock = $this->lockStock($vehicule->post_travail_id, 'plaque');
+            if ((float) $plaqueStock->quantite < 1) {
+                throw ValidationException::withMessages(['stock' => 'Stock de plaques insuffisant pour restaurer ce véhicule.']);
+            }
+
+            if ($vehicule->deleted_card_recoverable) {
+                $deletedCards = $vehicule->carteRoses()->withTrashed()->get();
+                if ($deletedCards->isEmpty()) {
+                    throw ValidationException::withMessages(['recover_card' => 'Les cartes roses archivées sont introuvables.']);
+                }
+                $cardStock = $this->lockStock($vehicule->post_travail_id, 'carte rose');
+                if ((float) $cardStock->quantite < $deletedCards->count()) {
+                    throw ValidationException::withMessages(['stock' => 'Stock de cartes roses insuffisant pour restaurer ce véhicule.']);
+                }
+                $cardStock->decrement('quantite', $deletedCards->count());
+            }
+
+            $plaqueStock->decrement('quantite');
+            $vehicule->restore();
+            $vehicule->forceFill(['deleted_card_recoverable' => null])->save();
+            $vehicule->carteRoses()->withTrashed()->restore();
+            $plaque->restore();
+        });
+
+        return ['message' => 'Véhicule, plaque et cartes roses restaurés. Les stocks ont été réajustés.', 'data' => null];
+    }
+
+    public function forceDeleteVehicle(int $id): array
+    {
+        DB::transaction(function () use ($id) {
+            $vehicule = $this->visibleVehiclesQuery()
+                ->onlyTrashed()
+                ->lockForUpdate()
+                ->findOrFail($id);
+            $vehicule->carteRoses()->withTrashed()->get()->each(fn (CarteRose $card) => $card->forceDelete());
+            Plaque::withTrashed()->whereKey($vehicule->plaque_id)->forceDelete();
+            $vehicule->forceDelete();
+        });
+
+        return ['message' => 'Le véhicule et ses documents ont été supprimés définitivement.', 'data' => null];
+    }
+
+    private function lockStock(?int $postId, string $productName): PostProduit
+    {
+        $stock = PostProduit::query()
+            ->where('post_travail_id', $postId)
+            ->whereHas('produit', fn ($query) => $query
+                ->whereRaw('LOWER(TRIM(libele)) = ?', [$productName]))
+            ->lockForUpdate()
+            ->first();
+
+        if (! $stock) {
+            throw ValidationException::withMessages(['stock' => "Le stock de {$productName} de ce poste est introuvable."]);
+        }
+
+        return $stock;
+    }
+
+    private function visibleVehiclesQuery(): Builder
+    {
+        $query = Vehicule::query();
+        if ($postId = CurrentPostTravail::id()) {
+            return $query->where('post_travail_id', $postId);
+        }
+
+        abort_unless(CurrentPostTravail::isGlobal() && Auth::user()?->hasRole('admin'), 403);
+
+        return $query;
     }
 
     public function edit(int $id): array
@@ -411,12 +551,14 @@ class VehiculesService implements VehiculeServiceInterface
             'couleur' => 'required|string|max:255',
             'usage' => 'required|string|max:255',
             'etat' => 'nullable|string|max:255',
-            'an_fabrication' => 'nullable|string|max:255',
-            'an_circulation' => 'nullable|string|max:255',
+            ...$this->vehicleYearRules(),
             'moteur' => 'nullable|string|max:255',
             'puissance' => 'nullable|string|max:255',
             'chassis' => 'nullable|string|max:255',
             'cartinspection' => 'nullable|string|max:255',
+        ], [
+            'an_fabrication.required_with' => 'L’année de fabrication est obligatoire si l’année de mise en circulation est renseignée.',
+            'an_circulation.gte' => 'L’année de mise en circulation doit être supérieure ou égale à l’année de fabrication.',
         ]);
 
         DB::transaction(function () use ($vehicule, $validated) {

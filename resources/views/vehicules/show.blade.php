@@ -112,6 +112,16 @@
                     </div>
                 @endforeach
             </div>
+            <div class="grid grid-cols-1 gap-4 border-t border-gray-100 p-6 md:grid-cols-2">
+                <div class="rounded-lg bg-gray-50 p-4">
+                    <p class="font-semibold text-gray-900">{{ $vehicule->user?->name ?? '—' }}</p>
+                    <h3 class="mt-1 text-sm text-gray-500">Enregistré par</h3>
+                </div>
+                <div class="rounded-lg bg-gray-50 p-4">
+                    <p class="font-semibold text-gray-900">{{ $vehicule->created_at?->format('d/m/Y H:i') ?? '—' }}</p>
+                    <h3 class="mt-1 text-sm text-gray-500">Date de création</h3>
+                </div>
+            </div>
         </div>
 
         <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
@@ -227,6 +237,10 @@
                 class="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300">
                 Imprimer la carte
             </button>
+            {{--<a href="{{ route('carte.telecharger', ['id' => $vehicule->id]) }}"
+               class="hidden inline-flex items-center justify-center gap-2 rounded-lg border border-blue-700 px-6 py-3 text-sm font-semibold text-blue-700 shadow-sm transition hover:bg-blue-50">
+                Télécharger la carte
+            </a> --}}
             @endcan
         </div>
     </section>

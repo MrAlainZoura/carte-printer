@@ -9,12 +9,14 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Vehicule extends Model
 {
-        use SoftDeletes;
+    use SoftDeletes;
 
     protected $fillable = [
         'propietaire_id',
         'plaque_id',
         'post_travail_id',
+        'user_id',
+        'deleted_card_recoverable',
         'marque',
         'type',
         'couleur',
@@ -41,6 +43,18 @@ class Vehicule extends Model
     public function postTravail(): BelongsTo
     {
         return $this->belongsTo(PostTravail::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'deleted_card_recoverable' => 'boolean',
+        ];
     }
 
     public function carteRoses(): HasMany

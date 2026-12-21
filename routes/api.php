@@ -75,6 +75,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::put('/{id}', 'update')->middleware('permission:post_travail.manage');
             Route::patch('/{id}', 'update')->middleware('permission:post_travail.manage');
             Route::delete('/{id}', 'destroy')->middleware('permission:post_travail.manage');
+            Route::get('/{id}/rapport', 'report')->middleware('permission:post_travail.view');
             Route::get('/{id}', 'show')->middleware('permission:post_travail.view');
         });
 

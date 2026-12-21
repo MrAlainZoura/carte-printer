@@ -43,7 +43,7 @@ class CarteRoseController extends ApiController
 
         return response($result['data'], 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="carte.pdf"',
+            'Content-Disposition' => 'attachment; filename="carte-rose-'.$id.'.pdf"',
         ]);
     }
 }

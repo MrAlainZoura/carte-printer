@@ -18,6 +18,11 @@
     @if(session('success'))
         <div class="mb-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">{{ session('success') }}</div>
     @endif
+    @if(session('echec') || session('error') || session('erreur'))
+        <div class="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            {{ session('echec') ?? session('error') ?? session('erreur') }}
+        </div>
+    @endif
 
     <div class="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
         <div class="overflow-x-auto">
@@ -52,12 +57,12 @@
                                     @if(!$item->confirm)
                                         <span class="px-2 text-gray-300">|</span>
                                         <a href="{{ route('approvisionnements.edit', $item) }}" class="font-medium text-gray-700 hover:underline">Modifier</a>
-                                        <form method="POST" action="{{ route('approvisionnements.destroy', $item) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer cet approvisionnement ?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="font-medium text-red-700 hover:underline">Supprimer</button>
-                                        </form>
                                     @endif
+                                    <form method="POST" action="{{ route('approvisionnements.destroy', $item) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer cet approvisionnement ? Le stock sera ajusté si la réception est confirmée.')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="font-medium text-red-700 hover:underline">Supprimer</button>
+                                    </form>
                                 @endcan
                             </td>
                         </tr>
