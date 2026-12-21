@@ -36,7 +36,9 @@
                             @can('produit.manage')
                                 <span class="px-2 text-gray-300">|</span>
                                 <a class="font-medium text-gray-700 hover:underline" href="{{ route('produits.edit', $produit) }}">Modifier</a>
-                                <form method="POST" action="{{ route('produits.destroy', $produit) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer ce produit ?')">@csrf @method('DELETE')<button class="font-medium text-red-700 hover:underline">Supprimer</button></form>
+                                @role('admin')
+                                    <form method="POST" action="{{ route('produits.destroy', $produit) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer ce produit ?')">@csrf @method('DELETE')<button class="font-medium text-red-700 hover:underline">Supprimer</button></form>
+                                @endrole
                             @endcan
                         </td>
                     </tr>

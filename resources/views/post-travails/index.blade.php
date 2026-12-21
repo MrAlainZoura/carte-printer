@@ -11,12 +11,13 @@
     <x-data-table :rows="$postTravails" placeholder="Nom du poste, ville, courriel ou contact…">
         <x-slot:filters><div class="sm:w-44"><label for="active-filter" class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500">État du poste</label><select id="active-filter" name="actif" class="w-full rounded-lg border border-gray-300 bg-gray-50 px-3 py-2.5 text-sm"><option value="">Tous les états</option><option value="1" @selected(request('actif') === '1')>Actif</option><option value="0" @selected(request('actif') === '0')>Inactif</option></select></div></x-slot:filters>
         <table class="w-full text-left text-sm text-gray-600"><thead class="bg-gray-50 text-xs uppercase text-gray-500"><tr><th class="px-5 py-4">Poste</th><th class="px-5 py-4">Ville</th><th class="px-5 py-4">Contact</th><th class="px-5 py-4">Devise</th><th class="px-5 py-4">État</th><th class="px-5 py-4">Utilisateurs</th><th class="px-5 py-4">Actions</th></tr></thead><tbody class="divide-y divide-gray-100">
-            @forelse($postTravails as $post)<tr class="hover:bg-gray-50"><td class="px-5 py-4 font-semibold text-gray-900">{{ $post->libele }}</td><td class="px-5 py-4">{{ $post->ville ?: '—' }}</td><td class="px-5 py-4">{{ $post->contact1 ?: $post->contact ?: '—' }}</td><td class="px-5 py-4">{{ $post->use_cdf ? 'CDF' : 'USD' }}</td><td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $post->actif ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' }}">{{ $post->actif ? 'Actif' : 'Inactif' }}</span></td><td class="px-5 py-4">{{ $post->users_count }}</td><td class="whitespace-nowrap px-5 py-4"><a href="{{ route('post-travails.show', $post) }}" class="font-medium text-blue-700 hover:underline">Détails</a>@can('post_travail.manage')<span class="px-2 text-gray-300">|</span><a href="{{ route('post-travails.edit', $post) }}" class="font-medium text-gray-700 hover:underline">Modifier</a><form method="POST" action="{{ route('post-travails.destroy', $post) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer ce poste de travail ?')">@csrf @method('DELETE')<button class="font-medium text-red-700 hover:underline">Supprimer</button></form>@endcan</td></tr>
+            @forelse($postTravails as $post)<tr class="hover:bg-gray-50"><td class="px-5 py-4 font-semibold text-gray-900">{{ $post->libele }}</td><td class="px-5 py-4">{{ $post->ville ?: '—' }}</td><td class="px-5 py-4">{{ $post->contact1 ?: $post->contact ?: '—' }}</td><td class="px-5 py-4">{{ $post->use_cdf ? 'CDF' : 'USD' }}</td><td class="px-5 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-medium {{ $post->actif ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-600' }}">{{ $post->actif ? 'Actif' : 'Inactif' }}</span></td><td class="px-5 py-4">{{ $post->users_count }}</td><td class="whitespace-nowrap px-5 py-4"><a href="{{ route('post-travails.show', $post) }}" class="font-medium text-blue-700 hover:underline">Détails</a>@can('post_travail.manage')<span class="px-2 text-gray-300">|</span><a href="{{ route('post-travails.edit', $post) }}" class="font-medium text-gray-700 hover:underline">Modifier</a>@role('admin')<form method="POST" action="{{ route('post-travails.destroy', $post) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer ce poste de travail ?')">@csrf @method('DELETE')<button class="font-medium text-red-700 hover:underline">Supprimer</button></form>@endrole @endcan</td></tr>
             @empty<tr><td colspan="7" class="px-5 py-12 text-center text-gray-500">Aucun poste de travail ne correspond aux critères.</td></tr>@endforelse
         </tbody></table>
     </x-data-table>
     </section>
 
+    {{-- 
     <section id="rapports" class="mt-10 scroll-mt-6">
         <h2 class="text-lg font-semibold text-gray-900">Rapports des postes</h2>
         <p class="mb-4 mt-1 text-sm text-gray-500">Choisissez une période pour télécharger le rapport PDF d’un poste.</p>
@@ -50,5 +51,6 @@
             </div>
         </div>
     </section>
+    --}}
 </div>
 @endsection

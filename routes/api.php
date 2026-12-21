@@ -49,7 +49,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::post('/{id}/plaque', 'changePlaque')->middleware('permission:vehicule.transfer|plaque.update');
             Route::get('/{id}/edit', 'edit')->middleware('permission:vehicule.update');
             Route::put('/{id}', 'update')->middleware('permission:vehicule.update');
-            Route::delete('/{id}', 'destroy')->middleware('permission:vehicule.delete');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:vehicule.delete']);
             Route::get('/{id}', 'show')->middleware('permission:vehicule.view');
         });
 
@@ -74,8 +74,8 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::get('/{id}/edit', 'edit')->middleware('permission:post_travail.manage');
             Route::put('/{id}', 'update')->middleware('permission:post_travail.manage');
             Route::patch('/{id}', 'update')->middleware('permission:post_travail.manage');
-            Route::delete('/{id}', 'destroy')->middleware('permission:post_travail.manage');
-            Route::get('/{id}/rapport', 'report')->middleware('permission:post_travail.view');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:post_travail.manage']);
+            Route::get('/{id}/rapport', 'report')->middleware('permission:post_travail.report.download');
             Route::get('/{id}', 'show')->middleware('permission:post_travail.view');
         });
 
@@ -86,7 +86,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::get('/{id}/edit', 'edit')->middleware('permission:post_produit.manage');
             Route::put('/{id}', 'update')->middleware('permission:post_produit.manage');
             Route::patch('/{id}', 'update')->middleware('permission:post_produit.manage');
-            Route::delete('/{id}', 'destroy')->middleware('permission:post_produit.manage');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:post_produit.manage']);
             Route::get('/{id}', 'show')->middleware('permission:post_produit.view');
         });
 
@@ -97,7 +97,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::patch('/{id}/confirm', 'confirm')->middleware('permission:approvisionnement.confirm');
             Route::get('/{id}/edit', 'edit')->middleware('permission:approvisionnement.manage');
             Route::put('/{id}', 'update')->middleware('permission:approvisionnement.manage');
-            Route::delete('/{id}', 'destroy')->middleware('permission:approvisionnement.manage');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:approvisionnement.manage']);
             Route::get('/{id}', 'show')->middleware('permission:approvisionnement.view');
         });
 
@@ -108,7 +108,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::get('/{id}/edit', 'edit')->middleware('permission:produit.manage');
             Route::put('/{id}', 'update')->middleware('permission:produit.manage');
             Route::patch('/{id}', 'update')->middleware('permission:produit.manage');
-            Route::delete('/{id}', 'destroy')->middleware('permission:produit.manage');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:produit.manage']);
             Route::get('/{id}', 'show')->middleware('permission:produit.view');
         });
 
@@ -119,7 +119,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::get('/{id}/edit', 'edit')->middleware('permission:proprietaire.manage');
             Route::put('/{id}', 'update')->middleware('permission:proprietaire.manage');
             Route::patch('/{id}', 'update')->middleware('permission:proprietaire.manage');
-            Route::delete('/{id}', 'destroy')->middleware('permission:proprietaire.manage');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:proprietaire.manage']);
             Route::get('/{id}', 'show')->middleware('permission:proprietaire.view');
         });
 
@@ -131,7 +131,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::get('/{id}/edit', 'edit')->middleware('permission:user.manage');
             Route::put('/{id}', 'update')->middleware('permission:user.manage');
             Route::patch('/{id}', 'update')->middleware('permission:user.manage');
-            Route::delete('/{id}', 'destroy')->middleware('permission:user.manage');
+            Route::delete('/{id}', 'destroy')->middleware(['role:admin', 'permission:user.manage']);
             Route::get('/{id}', 'show')->middleware('permission:user.view');
         });
 
@@ -142,7 +142,7 @@ Route::middleware(JwtMiddleware::class)->group(function () {
             Route::put('/{role}/permissions', 'syncPermissions');
             Route::get('/{role}/edit', 'edit');
             Route::put('/{role}', 'update');
-            Route::delete('/{role}', 'destroy');
+            Route::delete('/{role}', 'destroy')->middleware('role:admin');
             Route::get('/{role}', 'show');
         });
     });

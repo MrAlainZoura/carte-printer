@@ -28,12 +28,12 @@
             Nouveau véhicule
         </a>
         @endcan
-        @can('vehicule.delete')
+        @role('admin')
         <a href="{{ route('vehicules.deleted') }}"
            class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-700 hover:bg-gray-50">
             Véhicules supprimés
         </a>
-        @endcan
+        @endrole
 
     </div>
 
@@ -134,13 +134,13 @@
                                         Modifier
                                     </a>
                                     @endcan
-                                    @can('vehicule.delete')
+                                    @role('admin')
                                     <a href="{{ route('vehicules.confirm-deletion', $vehicule->id) }}"
                                        class="rounded-lg px-2 py-1.5 text-sm font-medium text-red-700 transition hover:bg-red-50"
                                        title="Supprimer">
                                             Supprimer
                                     </a>
-                                    @endcan
+                                    @endrole
                                 </div>
                             </td>
 

@@ -58,11 +58,13 @@
                                         <span class="px-2 text-gray-300">|</span>
                                         <a href="{{ route('approvisionnements.edit', $item) }}" class="font-medium text-gray-700 hover:underline">Modifier</a>
                                     @endif
+                                    @role('admin')
                                     <form method="POST" action="{{ route('approvisionnements.destroy', $item) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer cet approvisionnement ? Le stock sera ajusté si la réception est confirmée.')">
                                         @csrf
                                         @method('DELETE')
                                         <button class="font-medium text-red-700 hover:underline">Supprimer</button>
                                     </form>
+                                    @endrole
                                 @endcan
                             </td>
                         </tr>

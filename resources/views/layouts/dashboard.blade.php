@@ -165,17 +165,50 @@
                     </li>
                     @endcan
 
-                    @can('vehicule.delete')
-                    <li>
-                        <a href="{{ route('vehicules.deleted') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100">
-                            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.9 12.1A2 2 0 0116.1 21H7.9a2 2 0 01-2-1.9L5 7m4 4v6m6-6v6M4 7h16M9 7V4h6v3" />
-                            </svg>
-                            Véhicules supprimés
-                        </a>
-                    </li>
-                    @endcan
+                    {{-- La page globale de corbeille est reportée; les pages dédiées seront ajoutées ensuite.
 
+                        @role('admin')
+                        <li>
+                            <details class="group">
+                                <summary class="flex cursor-pointer list-none items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100 [&::-webkit-details-marker]:hidden">
+                                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.9 12.1A2 2 0 0116.1 21H7.9a2 2 0 01-2-1.9L5 7m4 4v6m6-6v6M4 7h16M9 7V4h6v3" />
+                                    </svg>
+                                    <span class="flex-1">Corbeille</span>
+                                    <svg class="h-4 w-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 9-7 7-7-7" />
+                                    </svg>
+                                </summary>
+                                <ul class="ml-8 mt-1 space-y-1 border-l border-gray-200 pl-3 text-sm">
+                                @can('vehicule.delete')
+                                    <li><a href="{{ $isGlobalDashboard ? '#' : route('vehicules.deleted') }}" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Véhicules supprimés</a></li>
+                                @endcan
+                                @can('post_travail.manage')
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Postes supprimés</a></li>
+                                @endcan
+                                @can('approvisionnement.manage')
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Approvisionnements supprimés</a></li>
+                                @endcan
+                                @can('produit.manage')
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Produits supprimés</a></li>
+                                @endcan
+                                @can('proprietaire.manage')
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Propriétaires supprimés</a></li>
+                                @endcan
+                                @can('user.manage')
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Collaborateurs supprimés</a></li>
+                                @endcan
+                                @canany(['plaque.update', 'vehicule.delete'])
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Plaques supprimées</a></li>
+                                @endcanany
+                                @canany(['carte_rose.update', 'vehicule.delete'])
+                                    <li><a href="#" class="block rounded-lg px-3 py-2 text-gray-600 hover:bg-gray-100">Cartes roses supprimées</a></li>
+                                @endcanany
+                                </ul>
+                            </details>
+                        </li>
+                        @endrole
+                    --}}
                     @can('proprietaire.view')
                     <li>
                         <a href="{{ route('proprietaires.index') }}"
@@ -226,7 +259,7 @@
                 </p>
 
                 <ul class="space-y-1">
-
+{{-- 
                     <li>
                         <a href="#paiements"
                             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100">
@@ -271,7 +304,7 @@
                             Paramètres
                         </a>
                     </li>
-
+--}}
                     @endrole
                     <li>
                         <form method="POST" action="{{ route('auth.logout') }}">

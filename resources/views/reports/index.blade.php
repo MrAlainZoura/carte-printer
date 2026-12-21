@@ -35,8 +35,10 @@
     @if($post)
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-lg font-semibold text-gray-900">{{ $post->libele }}</h2>
-            <a href="{{ route('post-travails.report', ['post_travail' => $post->id, 'date_debut' => $dateDebut->toDateString(), 'date_fin' => $dateFin->toDateString()]) }}"
-               class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Télécharger le rapport PDF</a>
+            @can('post_travail.report.download')
+                <a href="{{ route('post-travails.report', ['post_travail' => $post->id, 'date_debut' => $dateDebut->toDateString(), 'date_fin' => $dateFin->toDateString()]) }}"
+                   class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50">Télécharger le rapport PDF</a>
+            @endcan
         </div>
 
         @php

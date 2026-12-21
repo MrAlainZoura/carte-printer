@@ -35,10 +35,13 @@
                         <a href="{{ route('users.edit', $user) }}" class="font-medium text-gray-700 hover:underline">
                             Modifier
                         </a>
+                        @role('admin')
                         <form method="POST" action="{{ route('users.destroy', $user) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer cet utilisateur ?')">
                             @csrf @method('DELETE')
                             <button class="font-medium text-red-700 hover:underline">Supprimer</button>
-                        </form>@endcan
+                        </form>
+                        @endrole
+                        @endcan
                     </td>
                 </tr>
             @empty

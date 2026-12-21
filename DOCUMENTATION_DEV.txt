@@ -352,6 +352,7 @@ Permissions (Spatie, guard web)
     /approvisionnements  (+ PATCH confirm)
     /users               (admin)
     /roles               (role.manage)
+    /vehicules/supprimes restauration et purge des véhicules archivés
 
 
 --------------------------------------------------------------------------------
@@ -436,6 +437,19 @@ Permissions (Spatie, guard web)
       poste actif sur l’intervalle choisi ; au-delà de 31 jours, les séries sont
       regroupées par mois.
     - Le rapport PDF détaillé est téléchargeable pour le même poste et intervalle.
+    - Le téléchargement web et API requiert post_travail.report.download.
+      ReportDownloadPermissionSeeder accorde cette permission aux rôles qui
+      disposent déjà de post_travail.view.
+
+9.9 Corbeille
+    - Le menu repliable du sidebar propose les rubriques supprimées. Les véhicules
+      utilisent /vehicules/supprimes ; les autres liens restent à # en attendant
+      la création de pages dédiées. La page globale /corbeille est retirée.
+    - La liste des véhicules supprimés et ses actions exigent un poste courant ;
+      les résultats sont limités à ce poste. La corbeille des postes de travail
+      sera globale et ne sera pas filtrée par poste courant.
+    - Les commandes de suppression sont visibles uniquement aux administrateurs
+      et les routes web/API vérifient également le rôle admin côté serveur.
 
 
 --------------------------------------------------------------------------------
@@ -641,3 +655,4 @@ sodium
 /opt/alt/php84/usr/bin/php artisan migrate --path=database/migrations/2026_10_16_190000_create_historique_proprietaires_vehicules_table.php
 
 /opt/alt/php84/usr/bin/php artisan db:seed --class=UpdateVehiculeTransferPermissionSeeder
+/opt/alt/php84/usr/bin/php artisan db:seed --class=ReportDownloadPermissionSeeder

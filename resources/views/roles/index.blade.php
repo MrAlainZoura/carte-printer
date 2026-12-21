@@ -55,12 +55,14 @@
                                 @can('role.manage')
                                     <span class="px-2 text-gray-300">|</span>
                                     <a href="{{ route('roles.edit', $role) }}" class="font-medium text-gray-700 hover:underline">Modifier</a>
+                                    @role('admin')
                                     @if($role->name !== 'admin')
                                         <form method="POST" action="{{ route('roles.destroy', $role) }}" class="ml-2 inline" onsubmit="return confirm('Supprimer ce rôle ?')">
                                             @csrf @method('DELETE')
                                             <button class="font-medium text-red-700 hover:underline">Supprimer</button>
                                         </form>
                                     @endif
+                                    @endrole
                                 @endcan
                             </td>
                         </tr>
