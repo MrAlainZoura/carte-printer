@@ -85,11 +85,15 @@ class VehiculeController extends ApiController
         return $this->respond($this->service->changePlaque($id, $request));
     }
 
-    public function destroy(int $id): JsonResponse
+    public function destroy(Request $request, int $id): JsonResponse
     {
         $this->assertVisible($id);
 
-        return $this->respond($this->service->delete($id));
+        $validated = $request->validate([
+            'recover_card' => ['required', 'boolean'],
+        ]);
+
+        return $this->respond($this->service->delete($id, (bool) $validated['recover_card']));
     }
 
     private function assertVisible(int $id): void

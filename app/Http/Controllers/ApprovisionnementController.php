@@ -58,6 +58,10 @@ class ApprovisionnementController extends Controller
     {
         $result = $this->service->delete($id);
 
+        if (! $result['deleted']) {
+            return back()->with('echec', $result['message']);
+        }
+
         return to_route('approvisionnements.index')->with('success', $result['message']);
     }
 

@@ -165,6 +165,17 @@
                     </li>
                     @endcan
 
+                    @can('vehicule.delete')
+                    <li>
+                        <a href="{{ route('vehicules.deleted') }}" class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100">
+                            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.9 12.1A2 2 0 0116.1 21H7.9a2 2 0 01-2-1.9L5 7m4 4v6m6-6v6M4 7h16M9 7V4h6v3" />
+                            </svg>
+                            Véhicules supprimés
+                        </a>
+                    </li>
+                    @endcan
+
                     @can('proprietaire.view')
                     <li>
                         <a href="{{ route('proprietaires.index') }}"
@@ -232,7 +243,7 @@
                     </li>
 
                     <li>
-                        <a href="#rapports"
+                        <a href="{{ route('reports.index') }}"
                             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100">
 
                             <svg class="h-5 w-5" fill="none" stroke="currentColor"
@@ -247,7 +258,7 @@
                     </li>
 
                     <li>
-                        <a href="#parametres"
+                        <a href="{{ route('post-travails.index') }}#parametres"
                             class="flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-medium text-gray-600 hover:bg-gray-100">
 
                             <svg class="h-5 w-5" fill="none" stroke="currentColor"

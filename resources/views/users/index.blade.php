@@ -3,7 +3,7 @@
 @section('breadcrumb', 'Utilisateurs')
 @section('content')
 <div class="mx-auto max-w-7xl">
-    <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 class="text-2xl font-bold text-gray-900">Utilisateurs</h1><p class="mt-1 text-sm text-gray-500">Administrez les comptes et coordonnées des utilisateurs.</p></div>@can('user.create')<a href="{{ route('users.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Créer un utilisateur</a>@endcan</div>
+    <div class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 class="text-2xl font-bold text-gray-900">Collaborateurs</h1><p class="mt-1 text-sm text-gray-500">Collaborateurs rattachés aux postes de travail actifs.</p></div>@can('user.create')<a href="{{ route('users.create') }}" class="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-800"><svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>Créer un utilisateur</a>@endcan</div>
     @if(session('success'))
         <div class="mb-5 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-800">
             {{ session('success') }}

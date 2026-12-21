@@ -90,6 +90,11 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
 
         // Véhicules
         Route::prefix('vehicules')->name('vehicules.')->controller(VehiculeController::class)->group(function () {
+            Route::get('/supprimes', 'deleted')->middleware('permission:vehicule.delete')->name('deleted');
+            Route::post('/supprimes/{id}/restaurer', 'restoreDeleted')->middleware('permission:vehicule.delete')->name('restore');
+            Route::delete('/supprimes/{id}', 'forceDelete')->middleware('permission:vehicule.delete')->name('force-delete');
+            Route::get('/{id}/suppression', 'confirmDeletion')->middleware('permission:vehicule.delete')->name('confirm-deletion');
+            Route::post('/{id}/suppression', 'destroy')->middleware('permission:vehicule.delete')->name('archive');
             Route::get('/', 'index')->middleware('permission:vehicule.view')->name('index');
             Route::get('/create', 'create')->middleware('permission:vehicule.create')->name('create');
             Route::post('/', 'store')->middleware('permission:vehicule.create')->name('store');
@@ -101,7 +106,6 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
             Route::post('/{id}/plaque', 'changePlaque')->middleware('permission:vehicule.transfer|plaque.update')->name('plaque.change.store');
             Route::get('/{id}/edit', 'edit')->middleware('permission:vehicule.update')->name('edit');
             Route::put('/{id}', 'update')->middleware('permission:vehicule.update')->name('update');
-            Route::delete('/{id}', 'destroy')->middleware('permission:vehicule.delete')->name('destroy');
         });
 
         Route::get('vehicules/{vehicule}/plaque/{plaque}/edit', [PlaqueController::class, 'edit'])
@@ -121,7 +125,9 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::put('post-travails/{post_travail}', [PostTravailController::class, 'update'])->middleware('permission:post_travail.manage')->name('post-travails.update');
         Route::patch('post-travails/{post_travail}', [PostTravailController::class, 'update'])->middleware('permission:post_travail.manage');
         Route::delete('post-travails/{post_travail}', [PostTravailController::class, 'destroy'])->middleware('permission:post_travail.manage')->name('post-travails.destroy');
+        Route::get('post-travails/{post_travail}/rapport', [PostTravailController::class, 'report'])->middleware('permission:post_travail.view')->name('post-travails.report');
         Route::get('post-travails/{post_travail}', [PostTravailController::class, 'show'])->middleware('permission:post_travail.view')->name('post-travails.show');
+        Route::get('rapports', [PostTravailController::class, 'reports'])->middleware('permission:post_travail.view')->name('reports.index');
 
         // Produits des postes
         Route::get('post-produits', [PostProduitController::class, 'index'])->middleware('permission:post_produit.view')->name('post-produits.index');
@@ -192,6 +198,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::post('carte-roses', [CarteRoseController::class, 'store'])->middleware('permission:carte_rose.create')->name('carte-roses.store');
         Route::get('carte-roses/{carte_rose}', [CarteRoseController::class, 'show'])->middleware('permission:carte_rose.view')->name('carte-roses.show');
         Route::get('/carte/{id}', [CarteRoseController::class, 'imprimerCarte'])->middleware('permission:carte_rose.print')->name('carte.imprimer');
+        Route::get('/carte/{id}/telecharger', [CarteRoseController::class, 'telechargerCarte'])->middleware('permission:carte_rose.print')->name('carte.telecharger');
 
         // Plaques
         Route::get('plaques', [PlaqueController::class, 'index'])->middleware('permission:plaque.view')->name('plaques.index');

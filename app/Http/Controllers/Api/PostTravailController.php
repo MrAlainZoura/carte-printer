@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Services\PostTravailService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class PostTravailController extends ApiController
 {
@@ -43,6 +44,16 @@ class PostTravailController extends ApiController
     public function show(int $id): JsonResponse
     {
         return $this->respond($this->service->show($id));
+    }
+
+    public function report(Request $request, int $id): Response
+    {
+        $pdf = $this->service->report($request, $id);
+
+        return response($pdf, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="rapport-poste-'.$id.'.pdf"',
+        ]);
     }
 
     public function edit(int $id): JsonResponse

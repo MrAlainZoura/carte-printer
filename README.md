@@ -1,10 +1,9 @@
 # CarteRose
 
 CarteRose est une application Laravel de gestion des véhicules, propriétaires,
-plaques d’immatriculation, cartes roses et stocks par poste de travail. Elle
-propose une interface web Blade et une API JSON sécurisée par JWT. Les deux
-interfaces utilisent les mêmes services métier ; l’authentification API reste
-distincte de l’authentification web par session.
+plaques d’immatriculation, cartes roses et stocks par poste de travail.
+L’interface actuellement utilisée est le frontend Blade (`resources/views`),
+avec une API JSON sécurisée par JWT disponible séparément.
 
 ## Fonctionnalités
 
@@ -13,8 +12,15 @@ distincte de l’authentification web par session.
   vers un propriétaire existant ou nouvellement créé, conservés dans
   `historique_proprietaires_vehicules` (ancien/nouveau propriétaire, date et utilisateur).
 - Gestion des postes de travail, des produits, des stocks et des approvisionnements.
+- Archivage logique des postes, véhicules, plaques, cartes roses et
+  approvisionnements.
+- Restauration ou suppression définitive des véhicules archivés, avec
+  réajustement des stocks de plaques et de cartes roses.
+- Rapports d’activité par poste, filtrés par période, avec graphiques
+  journaliers ou mensuels et export PDF.
 - Gestion des utilisateurs, des rôles et des permissions.
-- Génération et impression PDF des cartes roses avec QR code.
+- Génération des cartes roses PDF avec QR code : impression dans le navigateur
+  ou téléchargement explicite.
 - API JSON avec permissions et sélection du poste de travail.
 - Documentation interactive de l’API avec Swagger UI et OpenAPI.
 
@@ -38,29 +44,13 @@ Pour exécuter uniquement le serveur Laravel :
 php artisan serve
 ```
 
-## Application Vue
+## Interface web
 
-Le frontend Vue indépendant se trouve dans `frontend-vue/`. Il utilise Vue 3,
-Pinia, Tailwind CSS et Flowbite, et communique avec l’API Laravel via JWT. Il
-propose notamment le tableau de bord Blade-like, les véhicules et leurs
-propriétaires, les produits du catalogue et des postes, les approvisionnements,
-les postes de travail, les utilisateurs, les rôles et le profil utilisateur.
-La navigation Vue tient compte des permissions renvoyées par l’API, qui restent
-également contrôlées côté serveur.
-Si le lien « Changer de propriétaire » n’apparaît pas pour un compte existant,
-attribuez les permissions mises à jour avec
-`php artisan db:seed --class=UpdateVehiculeTransferPermissionSeeder`.
-Après avoir lancé Laravel sur le port 8000 :
-
-```bash
-cd frontend-vue
-npm install
-cp .env.example .env
-npm run dev
-```
-
-L’interface est disponible sur `http://localhost:5173`. Si nécessaire, modifiez
-`VITE_API_BASE_URL` dans `frontend-vue/.env` pour pointer vers l’API.
+L’interface active est rendue côté serveur avec Blade. Les vues des véhicules,
+approvisionnements, postes, rapports et collaborateurs se trouvent dans
+`resources/views/`. L’authentification web utilise les sessions Laravel.
+`frontend-vue/` est conservé dans le dépôt comme frontend distinct, mais n’est
+pas l’interface utilisée pour ces opérations.
 
 ## API et authentification
 
@@ -142,6 +132,29 @@ si votre déploiement exige une documentation privée.
 - `app/Services/` : logique métier commune au web et à l’API.
 - `app/OpenApi/ApiDocumentation.php` : définition de la documentation OpenAPI.
 - `app/Support/CurrentPostTravail.php` : contexte de poste pour les requêtes.
+
+## Règles de stock et archivage
+
+- Associer pour la première fois un produit à un poste avec une quantité
+  positive crée un approvisionnement initial déjà confirmé. Une quantité nulle
+  ne crée pas d’approvisionnement.
+- La suppression d’un approvisionnement confirmé déduit du stock disponible,
+  sans le faire passer sous zéro. Si le stock ne couvre pas toute la quantité,
+  le reliquat est conservé sur l’approvisionnement et un message d’échec est
+  affiché ; l’approvisionnement n’est pas archivé.
+- Lors de l’archivage d’un véhicule, sa plaque et ses cartes roses sont aussi
+  archivées. Une plaque est retournée au stock ; la carte rose ne l’est que si
+  l’utilisateur indique qu’elle est récupérable.
+- La corbeille des véhicules permet de restaurer le dossier (avec déduction des
+  stocks retournés à l’archivage) ou de le supprimer définitivement.
+- L’année de mise en circulation ne peut pas précéder l’année de fabrication.
+  Si l’année de circulation est renseignée, l’année de fabrication est requise.
+
+Après récupération des changements, appliquez les migrations :
+
+```bash
+php artisan migrate
+```
 
 Le détail du domaine et les consignes de développement sont dans
 [`DOCUMENTATION_DEV.txt`](DOCUMENTATION_DEV.txt).

@@ -86,11 +86,52 @@ class ApprovisionnementService
 
     public function delete(int $id): array
     {
-        $record = $this->scopedQuery()->findOrFail($id);
-        abort_if($record->confirm, 403, 'Un approvisionnement confirmé ne peut plus être supprimé.');
-        $record->delete();
+        $result = DB::transaction(function () use ($id) {
+            $record = $this->scopedQuery()->lockForUpdate()->findOrFail($id);
 
-        return ['message' => 'Approvisionnement supprimé.', 'data' => null];
+            if ($record->confirm) {
+                $stock = PostProduit::query()
+                    ->where('post_travail_id', $record->posttravail_id)
+                    ->where('produit_id', $record->produit_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if (! $stock) {
+                    return [
+                        'deleted' => false,
+                        'message' => 'Suppression partielle impossible : le stock de ce produit est introuvable. L’approvisionnement est conservé.',
+                    ];
+                }
+
+                $supplyQuantity = max(0, (float) $record->quantite);
+                $availableStock = max(0, (float) $stock->quantite);
+                $quantityToRemove = min($supplyQuantity, $availableStock);
+                $remainingQuantity = $supplyQuantity - $quantityToRemove;
+
+                $stock->update(['quantite' => $availableStock - $quantityToRemove]);
+
+                if ($remainingQuantity > 0) {
+                    $record->update(['quantite' => $remainingQuantity]);
+
+                    return [
+                        'deleted' => false,
+                        'message' => "Stock ramené à zéro. La quantité restante de {$remainingQuantity} est conservée dans l’approvisionnement.",
+                    ];
+                }
+            }
+
+            $record->delete();
+
+            return [
+                'deleted' => true,
+                'message' => 'Approvisionnement supprimé.',
+            ];
+        });
+
+        return [
+            ...$result,
+            'data' => null,
+        ];
     }
 
     public function confirm(int $id, Request $request): array
