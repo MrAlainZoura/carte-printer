@@ -403,6 +403,11 @@ class VehiculesService implements VehiculeServiceInterface
             $cards = $vehicule->carteRoses()->lockForUpdate()->get();
             $plaque = $vehicule->plaque()->lockForUpdate()->first();
             if (! $plaque) {
+                $vehicule->forceDelete();
+                 return [
+                    'message' =>"Vehicule supprimé définitivement",
+                    'data' => null
+                ];
                 throw ValidationException::withMessages(['plaque' => 'La plaque associée à ce véhicule est introuvable.']);
             }
             if ($recoverCard) {
@@ -413,7 +418,6 @@ class VehiculesService implements VehiculeServiceInterface
                 $cardStock = $this->lockStock($vehicule->post_travail_id, 'carte rose');
                 $cardStock->increment('quantite', $cards->count());
             }
-
             $this->lockStock($vehicule->post_travail_id, 'plaque')->increment('quantite');
             $vehicule->forceFill(['deleted_card_recoverable' => $recoverCard])->save();
             $cards->each(fn (CarteRose $card) => $card->delete());
@@ -497,11 +501,11 @@ class VehiculesService implements VehiculeServiceInterface
                 ->onlyTrashed()
                 ->lockForUpdate()
                 ->findOrFail($id);
-            $vehicule->carteRoses()->withTrashed()->get()->each(fn (CarteRose $card) => $card->forceDelete());
-            Plaque::withTrashed()->whereKey($vehicule->plaque_id)->forceDelete();
-            $vehicule->forceDelete();
+            //$vehicule->carteRoses()->withTrashed()->get()->each(fn (CarteRose $card) => $card->forceDelete());
+            //Plaque::withTrashed()->whereKey($vehicule->plaque_id)->forceDelete();
+            //$vehicule->forceDelete();
         });
-
+        return ['message' => 'La suppression définitive est indisponible pour l\'instant.', 'data' => null];
         return ['message' => 'Le véhicule et ses documents ont été supprimés définitivement.', 'data' => null];
     }
 
