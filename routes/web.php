@@ -87,14 +87,13 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
 
     Route::middleware('post.selected')->group(function () {
         Route::get('/dashboard', DashboardController::class)->name('dashboard');
-
         // Véhicules
         Route::prefix('vehicules')->name('vehicules.')->controller(VehiculeController::class)->group(function () {
-            Route::get('/supprimes', 'deleted')->middleware('permission:vehicule.delete')->name('deleted');
-            Route::post('/supprimes/{id}/restaurer', 'restoreDeleted')->middleware('permission:vehicule.delete')->name('restore');
-            Route::delete('/supprimes/{id}', 'forceDelete')->middleware('permission:vehicule.delete')->name('force-delete');
-            Route::get('/{id}/suppression', 'confirmDeletion')->middleware('permission:vehicule.delete')->name('confirm-deletion');
-            Route::post('/{id}/suppression', 'destroy')->middleware('permission:vehicule.delete')->name('archive');
+            Route::get('/supprimes', 'deleted')->middleware(['role:admin', 'permission:vehicule.delete'])->name('deleted');
+            Route::post('/supprimes/{id}/restaurer', 'restoreDeleted')->middleware(['role:admin', 'permission:vehicule.delete'])->name('restore');
+            Route::delete('/supprimes/{id}', 'forceDelete')->middleware(['role:admin', 'permission:vehicule.delete'])->name('force-delete');
+            Route::get('/{id}/suppression', 'confirmDeletion')->middleware(['role:admin', 'permission:vehicule.delete'])->name('confirm-deletion');
+            Route::post('/{id}/suppression', 'destroy')->middleware(['role:admin', 'permission:vehicule.delete'])->name('archive');
             Route::get('/', 'index')->middleware('permission:vehicule.view')->name('index');
             Route::get('/create', 'create')->middleware('permission:vehicule.create')->name('create');
             Route::post('/', 'store')->middleware('permission:vehicule.create')->name('store');
@@ -124,8 +123,8 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::get('post-travails/{post_travail}/edit', [PostTravailController::class, 'edit'])->middleware('permission:post_travail.manage')->name('post-travails.edit');
         Route::put('post-travails/{post_travail}', [PostTravailController::class, 'update'])->middleware('permission:post_travail.manage')->name('post-travails.update');
         Route::patch('post-travails/{post_travail}', [PostTravailController::class, 'update'])->middleware('permission:post_travail.manage');
-        Route::delete('post-travails/{post_travail}', [PostTravailController::class, 'destroy'])->middleware('permission:post_travail.manage')->name('post-travails.destroy');
-        Route::get('post-travails/{post_travail}/rapport', [PostTravailController::class, 'report'])->middleware('permission:post_travail.view')->name('post-travails.report');
+        Route::delete('post-travails/{post_travail}', [PostTravailController::class, 'destroy'])->middleware(['role:admin', 'permission:post_travail.manage'])->name('post-travails.destroy');
+        Route::get('post-travails/{post_travail}/rapport', [PostTravailController::class, 'report'])->middleware('permission:post_travail.report.download')->name('post-travails.report');
         Route::get('post-travails/{post_travail}', [PostTravailController::class, 'show'])->middleware('permission:post_travail.view')->name('post-travails.show');
         Route::get('rapports', [PostTravailController::class, 'reports'])->middleware('permission:post_travail.view')->name('reports.index');
 
@@ -136,7 +135,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::get('post-produits/{post_produit}/edit', [PostProduitController::class, 'edit'])->middleware('permission:post_produit.manage')->name('post-produits.edit');
         Route::put('post-produits/{post_produit}', [PostProduitController::class, 'update'])->middleware('permission:post_produit.manage')->name('post-produits.update');
         Route::patch('post-produits/{post_produit}', [PostProduitController::class, 'update'])->middleware('permission:post_produit.manage');
-        Route::delete('post-produits/{post_produit}', [PostProduitController::class, 'destroy'])->middleware('permission:post_produit.manage')->name('post-produits.destroy');
+        Route::delete('post-produits/{post_produit}', [PostProduitController::class, 'destroy'])->middleware(['role:admin', 'permission:post_produit.manage'])->name('post-produits.destroy');
         Route::get('post-produits/{post_produit}', [PostProduitController::class, 'show'])->middleware('permission:post_produit.view')->name('post-produits.show');
 
         // Approvisionnements de produits
@@ -146,7 +145,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::get('approvisionnements/{id}', [ApprovisionnementController::class, 'show'])->middleware('permission:approvisionnement.view')->name('approvisionnements.show');
         Route::get('approvisionnements/{id}/edit', [ApprovisionnementController::class, 'edit'])->middleware('permission:approvisionnement.manage')->name('approvisionnements.edit');
         Route::put('approvisionnements/{id}', [ApprovisionnementController::class, 'update'])->middleware('permission:approvisionnement.manage')->name('approvisionnements.update');
-        Route::delete('approvisionnements/{id}', [ApprovisionnementController::class, 'destroy'])->middleware('permission:approvisionnement.manage')->name('approvisionnements.destroy');
+        Route::delete('approvisionnements/{id}', [ApprovisionnementController::class, 'destroy'])->middleware(['role:admin', 'permission:approvisionnement.manage'])->name('approvisionnements.destroy');
         Route::patch('approvisionnements/{id}/confirm', [ApprovisionnementController::class, 'confirm'])->middleware('permission:approvisionnement.confirm')->name('approvisionnements.confirm');
 
         // Produits
@@ -156,7 +155,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::get('produits/{produit}/edit', [ProduitController::class, 'edit'])->middleware('permission:produit.manage')->name('produits.edit');
         Route::put('produits/{produit}', [ProduitController::class, 'update'])->middleware('permission:produit.manage')->name('produits.update');
         Route::patch('produits/{produit}', [ProduitController::class, 'update'])->middleware('permission:produit.manage');
-        Route::delete('produits/{produit}', [ProduitController::class, 'destroy'])->middleware('permission:produit.manage')->name('produits.destroy');
+        Route::delete('produits/{produit}', [ProduitController::class, 'destroy'])->middleware(['role:admin', 'permission:produit.manage'])->name('produits.destroy');
         Route::get('produits/{produit}', [ProduitController::class, 'show'])->middleware('permission:produit.view')->name('produits.show');
 
         // Propriétaires
@@ -166,7 +165,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::get('proprietaires/{proprietaire}/edit', [PropietaireController::class, 'edit'])->middleware('permission:proprietaire.manage')->name('proprietaires.edit');
         Route::put('proprietaires/{proprietaire}', [PropietaireController::class, 'update'])->middleware('permission:proprietaire.manage')->name('proprietaires.update');
         Route::patch('proprietaires/{proprietaire}', [PropietaireController::class, 'update'])->middleware('permission:proprietaire.manage');
-        Route::delete('proprietaires/{proprietaire}', [PropietaireController::class, 'destroy'])->middleware('permission:proprietaire.manage')->name('proprietaires.destroy');
+        Route::delete('proprietaires/{proprietaire}', [PropietaireController::class, 'destroy'])->middleware(['role:admin', 'permission:proprietaire.manage'])->name('proprietaires.destroy');
         Route::get('proprietaires/{proprietaire}', [PropietaireController::class, 'show'])->middleware('permission:proprietaire.view')->name('proprietaires.show');
 
         // Utilisateurs
@@ -176,7 +175,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
         Route::get('users/{user}/edit', [UserController::class, 'edit'])->middleware('permission:user.manage')->name('users.edit');
         Route::put('users/{user}', [UserController::class, 'update'])->middleware('permission:user.manage')->name('users.update');
         Route::patch('users/{user}', [UserController::class, 'update'])->middleware('permission:user.manage');
-        Route::delete('users/{user}', [UserController::class, 'destroy'])->middleware('permission:user.manage')->name('users.destroy');
+        Route::delete('users/{user}', [UserController::class, 'destroy'])->middleware(['role:admin', 'permission:user.manage'])->name('users.destroy');
         Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware(['permission:user.manage', 'role:admin'])->name('users.password.reset');
         Route::get('users/{user}', [UserController::class, 'show'])->middleware('permission:user.view')->name('users.show');
 
@@ -187,7 +186,7 @@ Route::middleware(AuthMiddleWare::class)->group(function () {
             Route::post('roles', [RoleController::class, 'store'])->name('roles.store');
             Route::get('roles/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
             Route::put('roles/{role}', [RoleController::class, 'update'])->name('roles.update');
-            Route::delete('roles/{role}', [RoleController::class, 'destroy'])->name('roles.destroy');
+            Route::delete('roles/{role}', [RoleController::class, 'destroy'])->middleware('role:admin')->name('roles.destroy');
             Route::get('roles/{role}', [RoleController::class, 'show'])->name('roles.show');
             Route::put('roles/{role}/permissions', [RoleController::class, 'syncPermissions'])->name('roles.permissions.sync');
         });

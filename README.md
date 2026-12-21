@@ -154,7 +154,12 @@ Après récupération des changements, appliquez les migrations :
 
 ```bash
 php artisan migrate
+php artisan db:seed --class=ReportDownloadPermissionSeeder
 ```
+
+Ce seeder ajoute la permission de téléchargement PDF des rapports aux rôles
+qui possèdent déjà la permission de consultation des postes. Les seeders
+existants ne sont pas modifiés.
 
 Le détail du domaine et les consignes de développement sont dans
 [`DOCUMENTATION_DEV.txt`](DOCUMENTATION_DEV.txt).

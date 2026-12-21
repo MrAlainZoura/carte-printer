@@ -14,6 +14,7 @@ use App\Services\VehiculesService;
 use App\Support\CurrentPostTravail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
 
 class VehiculeSoftDeleteInventoryTest extends TestCase
@@ -73,6 +74,42 @@ class VehiculeSoftDeleteInventoryTest extends TestCase
         $this->assertDatabaseMissing('vehicules', ['id' => $vehicle->id]);
         $this->assertDatabaseMissing('plaques', ['id' => $plaqueId]);
         $this->assertDatabaseMissing('carte_roses', ['vehicule_id' => $vehicle->id]);
+    }
+
+    public function test_deleted_vehicles_are_scoped_to_the_current_work_post(): void
+    {
+        [$currentPostVehicle] = $this->createVehicleWithStocks();
+        $currentPostVehicle->delete();
+
+        $otherPost = PostTravail::create(['libele' => 'Autre poste', 'actif' => true, 'use_cdf' => true]);
+        $otherPostVehicle = Vehicule::create([
+            'propietaire_id' => $currentPostVehicle->propietaire_id,
+            'post_travail_id' => $otherPost->id,
+            'marque' => 'Autre marque',
+            'type' => 'Type',
+            'couleur' => 'Rouge',
+            'immatriculation' => 'TEST-002',
+            'usage' => 'Privé',
+        ]);
+        $otherPostVehicle->delete();
+
+        $result = app(VehiculesService::class)->deletedVehicles();
+
+        $this->assertSame(
+            [$currentPostVehicle->id],
+            $result['vehicules']->getCollection()->modelKeys(),
+        );
+    }
+
+    public function test_deleted_vehicles_cannot_be_listed_from_the_global_dashboard(): void
+    {
+        [$vehicle] = $this->createVehicleWithStocks();
+        $vehicle->delete();
+        CurrentPostTravail::setGlobal();
+
+        $this->expectException(HttpException::class);
+
+        app(VehiculesService::class)->deletedVehicles();
     }
 
     private function createVehicleWithStocks(): array

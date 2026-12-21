@@ -438,6 +438,8 @@ class VehiculesService implements VehiculeServiceInterface
 
     public function deletedVehicles(): array
     {
+        abort_if(CurrentPostTravail::id() === null, 403);
+
         $query = $this->visibleVehiclesQuery()
             ->onlyTrashed()
             ->with([

@@ -42,6 +42,7 @@
                             <td class="px-5 py-4">{{ $vehicule->deleted_card_recoverable ? 'Oui' : 'Non' }}</td>
                             <td class="px-5 py-4">{{ $vehicule->deleted_at?->format('d/m/Y H:i') }}</td>
                             <td class="whitespace-nowrap px-5 py-4">
+                                @role('admin')
                                 <form method="POST" action="{{ route('vehicules.restore', $vehicule->id) }}" class="inline" onsubmit="return confirm('Restaurer ce véhicule ? Les stocks de plaque et de carte seront ajustés selon l’état enregistré.')">
                                     @csrf
                                     <button class="font-medium text-green-700 hover:underline">Restaurer</button>
@@ -51,6 +52,7 @@
                                     @method('DELETE')
                                     <button class="font-medium text-red-700 hover:underline">Supprimer définitivement</button>
                                 </form>
+                                @endrole
                             </td>
                         </tr>
                     @empty
