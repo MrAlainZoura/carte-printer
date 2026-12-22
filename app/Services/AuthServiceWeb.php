@@ -24,7 +24,7 @@ class AuthServiceWeb implements AuthServiceInterfaceWeb
     {
         return User::role('admin')
             //->where('email', '!=', self::SEEDED_ADMIN_EMAIL)
-            ->count() <= 2;
+            ->count() >= 2;
     }
 
     public static function register(Request $request): array
