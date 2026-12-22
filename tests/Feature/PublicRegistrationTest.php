@@ -33,7 +33,7 @@ class PublicRegistrationTest extends TestCase
         $this->followingRedirects()
             ->get('/register')
             ->assertOk()
-            ->assertSee('Veuillez contacter le deuxième administrateur')
+            ->assertSee('La création de compte est désactivée.')
             ->assertDontSee('Créer un compte');
 
         $userCount = User::query()->count();
@@ -41,6 +41,25 @@ class PublicRegistrationTest extends TestCase
             ->assertRedirect(route('login'));
 
         $this->assertSame($userCount, User::query()->count());
+    }
+
+    public function test_public_registration_remains_disabled_when_more_than_two_admins_exist(): void
+    {
+        $this->withoutVite();
+        $this->createAdmin('admin@gmail.com');
+        $this->createAdmin('second-admin@example.com');
+        $this->createAdmin('third-admin@example.com');
+
+        $this->get('/register')
+            ->assertRedirect(route('login'));
+
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('La création de compte est désactivée.')
+            ->assertDontSee('Créer un compte');
+
+        $this->getJson('/api/register/options')
+            ->assertForbidden();
     }
 
     private function createAdmin(string $email): User
